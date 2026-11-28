@@ -1,0 +1,439 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMINA | Lighting Simulator</title>
+<style>
+:root {
+  --bg: #090b10;
+  --panel: #121620;
+  --line: #252c39;
+  --text: #edf1fa;
+  --muted: #8993a5;
+  --accent: #b9ed85;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+header {
+  height: 72px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5%;
+}
+.logo { font-size: 22px; font-weight: 800; letter-spacing: 4px; }
+.logo span { color: var(--accent); }
+.header-right { color: var(--muted); font-size: 12px; letter-spacing: 2px; }
+main { max-width: 1400px; margin: auto; padding: 38px 5%; }
+.heading { margin-bottom: 26px; }
+.eyebrow { color: var(--accent); font-size: 11px; letter-spacing: 3px; }
+h1 { font-size: clamp(26px,4vw,38px); margin: 9px 0; }
+.subtitle { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(270px, .8fr);
+  gap: 20px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 17px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.status { color: var(--accent); font-size: 10px; }
+.scene {
+  position: relative;
+  min-height: 430px;
+  overflow: hidden;
+  background: #111827;
+  isolation: isolate;
+}
+.wall {
+  position: absolute;
+  inset: 0 0 28% 0;
+  background-color: var(--wall, #343b49);
+  background-image:
+    radial-gradient(ellipse at var(--light-x, 50%) 48%,
+      var(--glow, rgba(255,210,150,.9)) 0%,
+      transparent 68%);
+  transition: background-color .25s;
+}
+.floor {
+  position: absolute;
+  inset: 72% 0 0;
+  background-color: var(--floor, #252a35);
+  background-image:
+    radial-gradient(ellipse at var(--light-x, 50%) 0%,
+      var(--floor-glow, rgba(255,190,110,.6)),
+      transparent 75%);
+}
+.floor::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: -1px;
+  height: 2px;
+  background: rgba(255,255,255,.12);
+}
+.window {
+  position: absolute;
+  width: 24%;
+  height: 43%;
+  left: 9%;
+  top: 14%;
+  border: 7px solid #202632;
+  background: linear-gradient(135deg,rgba(100,160,220,.35),rgba(30,50,80,.65));
+  box-shadow: 0 0 30px rgba(100,160,220,.15);
+}
+.window::before,.window::after {
+  content:"";
+  position:absolute;
+  background:#202632;
+}
+.window::before { width:6px;height:100%;left:50%; }
+.window::after { height:6px;width:100%;top:50%; }
+.object {
+  position:absolute;
+  width:22%;
+  height:36%;
+  left:39%;
+  bottom:15%;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(90deg,#171b24,#444c59 50%,#171b24);
+  box-shadow: 0 20px 40px rgba(0,0,0,.4);
+}
+.object::before {
+  content:"";
+  position:absolute;
+  width:70%;
+  height:72%;
+  left:15%;
+  top:9%;
+  background:linear-gradient(135deg,#242c38,#596473);
+  border:1px solid rgba(255,255,255,.14);
+}
+.object::after {
+  content:"";
+  position:absolute;
+  width:30%;
+  height:5px;
+  left:35%;
+  top:24%;
+  background:var(--object-light,#e7b77a);
+  box-shadow:0 0 18px var(--object-light,#e7b77a);
+}
+.lamp {
+  position:absolute;
+  width:4px;
+  height:80px;
+  top:0;
+  left:var(--light-x,50%);
+  background:#5b6472;
+}
+.lamp::after {
+  content:"";
+  position:absolute;
+  width:65px;
+  height:19px;
+  left:-30px;
+  bottom:-5px;
+  border-radius:50%;
+  background:var(--lamp-color,#ffda9b);
+  box-shadow:0 0 35px 15px var(--lamp-glow,rgba(255,210,150,.5));
+}
+.scene-label {
+  position:absolute;
+  bottom:14px;
+  left:17px;
+  color:rgba(255,255,255,.6);
+  font-size:10px;
+  letter-spacing:2px;
+}
+.scene-info {
+  display:flex;
+  justify-content:space-between;
+  padding:13px 18px;
+  color:var(--muted);
+  font-size:11px;
+}
+.controls { padding: 20px; }
+.section-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin: 0 0 17px;
+}
+.control { margin-bottom: 23px; }
+.control-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:11px;
+  font-size:12px;
+}
+.value { color:var(--accent); font-variant-numeric:tabular-nums; }
+input[type="range"] {
+  width:100%;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+input[type="color"] {
+  width:42px;
+  height:30px;
+  padding:2px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:transparent;
+  cursor:pointer;
+}
+.color-row { display:flex; align-items:center; justify-content:space-between; }
+.presets {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+.preset {
+  background:#1b2230;
+  color:var(--text);
+  border:1px solid var(--line);
+  padding:11px 5px;
+  border-radius:7px;
+  font-size:11px;
+  cursor:pointer;
+}
+.preset:hover,.preset.active {
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.reset {
+  width:100%;
+  background:var(--accent);
+  color:#11180d;
+  border:0;
+  border-radius:7px;
+  padding:13px;
+  font-weight:700;
+  cursor:pointer;
+  margin-top:4px;
+}
+footer {
+  border-top:1px solid var(--line);
+  margin-top:30px;
+  padding:20px 5%;
+  text-align:center;
+  color:var(--muted);
+  font-size:10px;
+  letter-spacing:2px;
+}
+@media(max-width:760px) {
+  .workspace { grid-template-columns:1fr; }
+  .scene { min-height:330px; }
+  header { padding:0 5%; }
+  .header-right { font-size:9px; }
+  main { padding-top:25px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">LUMI<span>NA</span></div>
+  <div class="header-right">INTERACTIVE LIGHTING LAB</div>
+</header>
+
+<main>
+  <div class="heading">
+    <div class="eyebrow">REALTIME VISUALIZATION / 001</div>
+    <h1>Lighting Simulator</h1>
+    <div class="subtitle">
+      光の色や強さを調整し、空間の印象がどのように変化するかを体験できます。
+    </div>
+  </div>
+
+  <div class="workspace">
+    <section class="panel">
+      <div class="panel-head">
+        <span>01 / LIGHTING PREVIEW</span>
+        <span class="status">● LIVE PREVIEW</span>
+      </div>
+      <div class="scene" id="scene">
+        <div class="wall"></div>
+        <div class="window"></div>
+        <div class="lamp"></div>
+        <div class="object"></div>
+        <div class="floor"></div>
+        <div class="scene-label">ENVIRONMENT / ROOM 01</div>
+      </div>
+      <div class="scene-info">
+        <span>SCENE : INTERIOR</span>
+        <span id="sceneMode">CUSTOM LIGHTING</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <span>02 / PARAMETERS</span>
+        <span class="status">ADJUSTABLE</span>
+      </div>
+      <div class="controls">
+        <div class="section-title">LIGHT SOURCE</div>
+
+        <div class="control color-row">
+          <label for="lightColor">光の色 / Light Color</label>
+          <input type="color" id="lightColor" value="#ffd39b">
+        </div>
+
+        <div class="control">
+          <div class="control-top">
+            <label for="intensity">光の強さ / Intensity</label>
+            <span class="value" id="intensityValue">70%</span>
+          </div>
+          <input type="range" id="intensity" min="0" max="100" value="70">
+        </div>
+
+        <div class="control">
+          <div class="control-top">
+            <label for="temperature">色温度 / Temperature</label>
+            <span class="value" id="temperatureValue">4000 K</span>
+          </div>
+          <input type="range" id="temperature" min="2000" max="9000" step="100" value="4000">
+        </div>
+
+        <div class="section-title">ENVIRONMENT</div>
+
+        <div class="control color-row">
+          <label for="wallColor">壁の色 / Wall Color</label>
+          <input type="color" id="wallColor" value="#343b49">
+        </div>
+
+        <div class="control color-row">
+          <label for="floorColor">床の色 / Floor Color</label>
+          <input type="color" id="floorColor" value="#252a35">
+        </div>
+
+        <div class="section-title">LIGHTING PRESETS</div>
+        <div class="presets">
+          <button class="preset" data-preset="day">DAY</button>
+          <button class="preset active" data-preset="sunset">SUNSET</button>
+          <button class="preset" data-preset="night">NIGHT</button>
+        </div>
+
+        <button class="reset" id="reset">RESET PARAMETERS ↺</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>LUMINA / INTERACTIVE LIGHTING SIMULATOR / 2026</footer>
+
+<script>
+const scene = document.getElementById("scene");
+const lightColor = document.getElementById("lightColor");
+const intensity = document.getElementById("intensity");
+const temperature = document.getElementById("temperature");
+const wallColor = document.getElementById("wallColor");
+const floorColor = document.getElementById("floorColor");
+
+const intensityValue = document.getElementById("intensityValue");
+const temperatureValue = document.getElementById("temperatureValue");
+const sceneMode = document.getElementById("sceneMode");
+
+function hexToRgb(hex) {
+  return {
+    r: parseInt(hex.slice(1,3),16),
+    g: parseInt(hex.slice(3,5),16),
+    b: parseInt(hex.slice(5,7),16)
+  };
+}
+
+function updateScene() {
+  const color = hexToRgb(lightColor.value);
+  const power = Number(intensity.value) / 100;
+  const glow = power * 0.85;
+
+  const light = `rgba(${color.r},${color.g},${color.b},${glow})`;
+  const floorGlow = `rgba(${color.r},${color.g},${color.b},${power * 0.65})`;
+  const lampGlow = `rgba(${color.r},${color.g},${color.b},${power * 0.55})`;
+
+  scene.style.setProperty("--glow", light);
+  scene.style.setProperty("--floor-glow", floorGlow);
+  scene.style.setProperty("--lamp-color", lightColor.value);
+  scene.style.setProperty("--lamp-glow", lampGlow);
+  scene.style.setProperty("--wall", wallColor.value);
+  scene.style.setProperty("--floor", floorColor.value);
+  scene.style.setProperty("--object-light", lightColor.value);
+
+  intensityValue.textContent = intensity.value + "%";
+  temperatureValue.textContent = temperature.value + " K";
+}
+
+[lightColor,intensity,temperature,wallColor,floorColor]
+  .forEach(input => input.addEventListener("input", () => {
+    updateScene();
+    sceneMode.textContent = "CUSTOM LIGHTING";
+    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+  }));
+
+const presets = {
+  day: {
+    color:"#fff0d0", power:90, temp:6500,
+    wall:"#687b91", floor:"#555c67"
+  },
+  sunset: {
+    color:"#ffd39b", power:70, temp:4000,
+    wall:"#343b49", floor:"#252a35"
+  },
+  night: {
+    color:"#719bff", power:35, temp:8000,
+    wall:"#182238", floor:"#111827"
+  }
+};
+
+document.querySelectorAll(".preset").forEach(button => {
+  button.addEventListener("click", () => {
+    const p = presets[button.dataset.preset];
+    lightColor.value = p.color;
+    intensity.value = p.power;
+    temperature.value = p.temp;
+    wallColor.value = p.wall;
+    floorColor.value = p.floor;
+    sceneMode.textContent = button.textContent + " MODE";
+    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+    button.classList.add("active");
+    updateScene();
+  });
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  lightColor.value = "#ffd39b";
+  intensity.value = 70;
+  temperature.value = 4000;
+  wallColor.value = "#343b49";
+  floorColor.value = "#252a35";
+  sceneMode.textContent = "CUSTOM LIGHTING";
+  document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+  document.querySelector('[data-preset="sunset"]').classList.add("active");
+  updateScene();
+});
+
+updateScene();
+</script>
+</body>
+</html>
